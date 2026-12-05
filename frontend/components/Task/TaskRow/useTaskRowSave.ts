@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Task, PriorityType } from '../../../entities/Task';
+import { Task, PriorityType, SizeType } from '../../../entities/Task';
 import { updateTask } from '../../../utils/tasksService';
 import { useToast } from '../../Shared/ToastContext';
 import { useStore } from '../../../store/useStore';
@@ -25,6 +25,7 @@ export interface TaskRowSetters {
     setTitle: (title: string) => Promise<void>;
     setNote: (note: string) => Promise<void>;
     setPriority: (priority: PriorityType) => Promise<void>;
+    setSize: (size: SizeType) => Promise<void>;
     setDue: (date: string | null, time: string | null) => Promise<void>;
     setStart: (date: string | null, time: string | null) => Promise<void>;
     setDeferUntil: (deferUntil: string | null) => Promise<void>;
@@ -102,6 +103,8 @@ export const useTaskRowSave = (
                 'task.priorityUpdateError',
                 'Failed to update priority'
             ),
+        setSize: (size) =>
+            save({ size }, 'task.sizeUpdateError', 'Failed to update size'),
         setDue: (date, time) =>
             save(
                 {

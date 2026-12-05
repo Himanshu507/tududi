@@ -1,7 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EyeIcon, PencilIcon } from '@heroicons/react/24/outline';
-import { Task, PriorityType, RecurrenceType } from '../../entities/Task';
+import {
+    Task,
+    PriorityType,
+    SizeType,
+    RecurrenceType,
+} from '../../entities/Task';
 import { Person } from '../../entities/Person';
 import {
     updateTask,
@@ -19,6 +24,7 @@ import TagInput from '../Tag/TagInput';
 import QuickCaptureInput from '../Inbox/QuickCaptureInput';
 import { resolveTaskTokens } from '../../utils/taskTokens';
 import PriorityDropdown from '../Shared/PriorityDropdown';
+import SizeDropdown from '../Shared/SizeDropdown';
 import AreaDropdown from '../Shared/AreaDropdown';
 import { resolveTaskArea } from '../../utils/taskArea';
 import DateTimePicker from '../Shared/DateTimePicker';
@@ -72,6 +78,7 @@ interface TaskFormState {
     note: string;
     status: number;
     priority: PriorityType;
+    size: SizeType;
     projectId: number | null;
     areaId: number | null;
     dueDate: string;
@@ -89,6 +96,7 @@ const toFormState = (task: Task): TaskFormState => ({
     note: task.note ?? '',
     status: getStatusValue(task.status as any),
     priority: (task.priority ?? null) as PriorityType,
+    size: (task.size ?? null) as SizeType,
     projectId: task.project_id ?? null,
     areaId: task.area_id ?? null,
     dueDate: task.due_date ? String(task.due_date).split('T')[0] : '',
@@ -263,6 +271,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
         if (form.status !== original.status) changes.status = form.status;
         if (form.priority !== original.priority)
             changes.priority = form.priority;
+        if (form.size !== original.size) changes.size = form.size;
         if (form.projectId !== original.projectId)
             changes.project_id = form.projectId;
         if (form.areaId !== original.areaId) changes.area_id = form.areaId;
@@ -548,6 +557,14 @@ const TaskModal: React.FC<TaskModalProps> = ({
                 <PriorityDropdown
                     value={form.priority}
                     onChange={(value) => setField('priority', value)}
+                />
+            </SidePanelSection>
+
+            <SidePanelSection title={t('forms.size', 'Size')}>
+                <SizeDropdown
+                    value={form.size}
+                    onChange={(value) => setField('size', value)}
+                    disabled={task.can_edit === false}
                 />
             </SidePanelSection>
 

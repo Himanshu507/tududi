@@ -15,6 +15,7 @@ import {
     LinkIcon,
     ChatBubbleLeftIcon,
     ArrowTopRightOnSquareIcon,
+    ArrowsPointingOutIcon,
     TrashIcon,
 } from '@heroicons/react/24/outline';
 import { Task } from '../../../entities/Task';
@@ -22,6 +23,7 @@ import { Project } from '../../../entities/Project';
 import { Person } from '../../../entities/Person';
 import PriorityDropdown from '../../Shared/PriorityDropdown';
 import PriorityBadge, { toPriorityLevel } from '../../Shared/PriorityBadge';
+import SizeDropdown from '../../Shared/SizeDropdown';
 import DateTimePicker from '../../Shared/DateTimePicker';
 import { fromDueParts, toDueParts } from '../../../utils/dueDateTime';
 import PersonDropdown from '../../Shared/PersonDropdown';
@@ -120,6 +122,24 @@ const TaskRowToolbar: React.FC<TaskRowToolbarProps> = ({
                         />
                     )
                 }
+            />
+
+            {/* Size */}
+            <SizeDropdown
+                value={task.size}
+                onChange={(s) => void setters.setSize(s)}
+                disabled={task.can_edit === false}
+                renderTrigger={({ onClick, isOpen, displayValue }) => (
+                    <ToolbarButton
+                        onClick={onClick}
+                        open={isOpen}
+                        active={!!task.size}
+                        disabled={task.can_edit === false}
+                        label={t('forms.task.labels.size', 'Size')}
+                        badge={task.size ? displayValue : undefined}
+                        icon={<ArrowsPointingOutIcon className="h-4 w-4" />}
+                    />
+                )}
             />
 
             {/* Start */}
