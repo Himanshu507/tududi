@@ -331,8 +331,18 @@ class SearchService {
             params.offset
         );
 
+        // Search results can include tasks shared at any level (ro
+        // included) via ownershipOrPermissionWhere, so can_edit must
+        // reflect the viewer's real per-task access - see
+        // permissionsService.getCanEditMapForTasks.
+        const canEditMap = await permissionsService.getCanEditMapForTasks(
+            tasks,
+            userId
+        );
+
         const serializedTasks = await serializeTasks(tasks, timezone, {
             skipDisplayNameTransform: true,
+            canEditMap,
         });
 
         return {

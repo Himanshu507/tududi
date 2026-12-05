@@ -333,17 +333,25 @@ router.get('/tasks', async (req, res) => {
                 ? { preserveOriginalName: true }
                 : {};
 
+        // Resolved once per request: ownership/assignment short-circuit in
+        // memory, remaining tasks resolved per distinct project/area (not
+        // per task) - see permissionsService.getAccessMapForTasks.
+        const canEditMap = await permissionsService.getCanEditMapForTasks(
+            paginatedTasks,
+            userId
+        );
+
         const response = {
-            tasks: await serializeTasks(
-                paginatedTasks,
-                timezone,
-                serializationOptions
-            ),
+            tasks: await serializeTasks(paginatedTasks, timezone, {
+                ...serializationOptions,
+                canEditMap,
+            }),
         };
 
         const serializedGrouped = await serializeGroupedTasks(
             groupedTasks,
-            timezone
+            timezone,
+            canEditMap
         );
         if (serializedGrouped) {
             response.groupedTasks = serializedGrouped;
@@ -565,7 +573,8 @@ router.post(
             const serializedTask = await serializeTask(
                 taskWithAssociations,
                 req.currentUser.timezone,
-                { skipDisplayNameTransform: true }
+                // The requester just created this task, so they own it: rw.
+                { skipDisplayNameTransform: true, canEdit: true }
             );
 
             res.set({
@@ -601,10 +610,21 @@ router.get('/task/:uid', requireTaskReadAccess, async (req, res) => {
             return res.status(404).json({ error: 'Task not found.' });
         }
 
+        // requireTaskReadAccess only guarantees >= ro, so resolve the actual
+        // level for the current user to know whether they can also write.
+        const access = await permissionsService.getAccess(
+            req.currentUser.id,
+            'task',
+            task.uid
+        );
+
         const serializedTask = await serializeTask(
             task,
             req.currentUser.timezone,
-            { skipDisplayNameTransform: true }
+            {
+                skipDisplayNameTransform: true,
+                canEdit: permissionsService.isWriteAccess(access),
+            }
         );
 
         res.json(serializedTask);
@@ -922,7 +942,8 @@ router.patch('/task/:uid', requireTaskWriteAccess, async (req, res) => {
         const serializedTask = await serializeTask(
             taskWithAssociations,
             req.currentUser.timezone,
-            { skipDisplayNameTransform: true }
+            // requireTaskWriteAccess already enforced rw for this request.
+            { skipDisplayNameTransform: true, canEdit: true }
         );
 
         res.json(serializedTask);
@@ -1123,7 +1144,8 @@ router.post(
                 await serializeTask(
                     taskWithAssociations,
                     req.currentUser.timezone,
-                    { skipDisplayNameTransform: true }
+                    // requireTaskWriteAccess already enforced rw here too.
+                    { skipDisplayNameTransform: true, canEdit: true }
                 )
             );
         } catch (error) {

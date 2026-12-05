@@ -137,6 +137,33 @@ describe('Search includes shared and assigned items', () => {
         );
     });
 
+    it("reports can_edit per the viewer's real access: true for the owner, false for a ro collaborator", async () => {
+        const project = await Project.create({
+            name: 'Lighthouse refit',
+            user_id: owner.id,
+        });
+        await Task.create({
+            name: 'Lighthouse refit task',
+            user_id: owner.id,
+            project_id: project.id,
+        });
+        await share('project', project.uid, 'ro');
+
+        const ownerResults = await search(ownerAgent, 'lighthouse refit');
+        const ownerTask = ownerResults.find(
+            (r) => r.name === 'Lighthouse refit task'
+        );
+        expect(ownerTask).toBeDefined();
+        expect(ownerTask.can_edit).toBe(true);
+
+        const memberResults = await search(memberAgent, 'lighthouse refit');
+        const sharedTask = memberResults.find(
+            (r) => r.name === 'Lighthouse refit task'
+        );
+        expect(sharedTask).toBeDefined();
+        expect(sharedTask.can_edit).toBe(false);
+    });
+
     it('finds a task assigned to the user in a project they cannot otherwise see', async () => {
         const memberPerson = await peopleService.createSelfPerson(member);
         const project = await Project.create({

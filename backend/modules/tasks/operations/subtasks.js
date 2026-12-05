@@ -42,8 +42,11 @@ async function getSubtasks(parentTaskId, userId, timezone) {
         }
     );
 
+    // Subtasks are gated by the same parent-task access check above, so the
+    // parent's resolved level applies to every subtask in this response.
+    const canEdit = permissionsService.isWriteAccess(pAccess);
     const serializedSubtasks = await Promise.all(
-        subtasks.map((subtask) => serializeTask(subtask, timezone))
+        subtasks.map((subtask) => serializeTask(subtask, timezone, { canEdit }))
     );
 
     return { error: null, subtasks: serializedSubtasks };

@@ -274,6 +274,115 @@ async function getAccess(userId, resourceType, resourceUid) {
     return level || looseAccess;
 }
 
+// Resolves the current user's access level for a batch of tasks without
+// issuing one getAccess() call per task. Ownership and assignment are
+// resolved in memory (zero/one query total); the remaining tasks are grouped
+// by their distinct project_id (or area_id, for tasks filed straight into an
+// area) so getAccess() runs once per distinct project/area rather than once
+// per task. Returns a Map<task.id, 'none'|'ro'|'rw'|'admin'>.
+// Whether an access level ('none'|'ro'|'rw'|'admin') permits writes.
+function isWriteAccess(level) {
+    return level === ACCESS.RW || level === ACCESS.ADMIN;
+}
+
+async function getAccessMapForTasks(tasks, userId) {
+    const result = new Map();
+    if (!tasks || tasks.length === 0) return result;
+
+    const remaining = [];
+    for (const task of tasks) {
+        if (task.user_id === userId) {
+            result.set(task.id, ACCESS.RW);
+        } else {
+            remaining.push(task);
+        }
+    }
+    if (remaining.length === 0) return result;
+
+    // One query total for the whole batch, not one per task.
+    const myPersonUids = await getMyPersonUids(userId);
+    const stillRemaining = [];
+    for (const task of remaining) {
+        if (task.assigned_to && myPersonUids.includes(task.assigned_to)) {
+            result.set(task.id, ACCESS.RW);
+        } else {
+            stillRemaining.push(task);
+        }
+    }
+    if (stillRemaining.length === 0) return result;
+
+    // Group by distinct project so getAccess('project', ...) runs once per
+    // project, not once per task sharing that project.
+    const projectIds = [
+        ...new Set(
+            stillRemaining.filter((t) => t.project_id).map((t) => t.project_id)
+        ),
+    ];
+    const projectAccessById = new Map();
+    if (projectIds.length > 0) {
+        const projects = await Project.findAll({
+            where: { id: { [Op.in]: projectIds } },
+            attributes: ['id', 'uid'],
+            raw: true,
+        });
+        await Promise.all(
+            projects.map(async (p) => {
+                const access = await getAccess(userId, 'project', p.uid);
+                projectAccessById.set(p.id, access);
+            })
+        );
+    }
+
+    // Group by distinct area for tasks filed straight into an area (no
+    // project): one looseAreaAccess() call per area, not per task.
+    const areaIds = [
+        ...new Set(
+            stillRemaining
+                .filter((t) => !t.project_id && t.area_id)
+                .map((t) => t.area_id)
+        ),
+    ];
+    const areaAccessById = new Map();
+    await Promise.all(
+        areaIds.map(async (areaId) => {
+            areaAccessById.set(areaId, await looseAreaAccess(userId, areaId));
+        })
+    );
+
+    for (const task of stillRemaining) {
+        if (task.project_id && projectAccessById.has(task.project_id)) {
+            result.set(task.id, projectAccessById.get(task.project_id));
+            continue;
+        }
+        if (
+            !task.project_id &&
+            task.area_id &&
+            areaAccessById.has(task.area_id)
+        ) {
+            result.set(task.id, areaAccessById.get(task.area_id));
+            continue;
+        }
+        // Rare fallback (e.g. a subtask with neither its own nor an
+        // inherited project/area): resolve individually. Does not affect the
+        // batch complexity above since this only runs for edge-case rows.
+        result.set(task.id, await getAccess(userId, 'task', task.uid));
+    }
+
+    return result;
+}
+
+// Convenience wrapper around getAccessMapForTasks for callers that only need
+// the boolean can_edit flag (e.g. task serialization), not the raw access
+// level. Same O(distinct projects/areas) query shape as getAccessMapForTasks.
+async function getCanEditMapForTasks(tasks, userId) {
+    const accessMap = await getAccessMapForTasks(tasks, userId);
+    const canEditMap = new Map();
+    for (const [id, level] of accessMap) {
+        canEditMap.set(id, isWriteAccess(level));
+    }
+    return canEditMap;
+}
+
 async function ownershipOrPermissionWhere(resourceType, userId, cache = null) {
     // Check cache first (request-scoped)
     const cacheKey = `permission_${resourceType}_${userId}`;
@@ -384,6 +493,9 @@ async function ownershipOrPermissionWhere(resourceType, userId, cache = null) {
 module.exports = {
     ACCESS,
     getAccess,
+    getAccessMapForTasks,
+    getCanEditMapForTasks,
+    isWriteAccess,
     getOwnedAreaIds,
     getAccessibleAreaIds,
     myWorkWhere,

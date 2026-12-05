@@ -22,6 +22,30 @@ function sortTags(tags) {
     );
 }
 
+// Resolves the display-only can_edit flag for a task from whatever the
+// caller supplied: a single boolean (one-task callers, e.g. GET /task/:uid),
+// or a Map<task.id, boolean> (list callers, resolved once per batch via
+// permissionsService.getAccessMapForTasks - see routes.js/operations/list.js).
+// When neither is supplied, default to false (fail closed): defense-in-depth
+// against a call site that forgets to resolve the caller's real access -
+// unknown access must read as not editable, never as editable. This flag is
+// a UX hint only - PATCH/DELETE /task/:uid stay behind requireTaskWriteAccess
+// regardless of its value (see .claude/rules/security.md). Callers that only
+// ever serialize the requesting user's own data (e.g. right after creating
+// it) must pass `canEdit: true` explicitly rather than rely on a default.
+function resolveCanEdit(task, options) {
+    if (typeof options.canEdit === 'boolean') return options.canEdit;
+    const map = options.canEditMap;
+    if (map) {
+        if (map instanceof Map) {
+            if (map.has(task.id)) return map.get(task.id);
+        } else if (Object.prototype.hasOwnProperty.call(map, task.id)) {
+            return map[task.id];
+        }
+    }
+    return false;
+}
+
 // start_date goes out as the user's local day, start_time as HH:mm or null.
 function startFields(taskJson, timezone) {
     const start = startForResponse(
@@ -188,6 +212,7 @@ async function serializeTask(
         parent_task: parentTaskInfo,
         blocked_by_count: blockedByCount,
         is_blocked: blockedByCount > 0,
+        can_edit: resolveCanEdit(task, options),
     };
 }
 

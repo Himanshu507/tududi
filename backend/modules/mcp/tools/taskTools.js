@@ -297,10 +297,17 @@ function registerTaskTools(server, context, tools) {
                     : [['created_at', 'DESC']],
             });
 
+            // whereClause above is ownershipOrPermissionWhere-based, so
+            // results can include tasks shared at any level (ro included) -
+            // can_edit must reflect the caller's real per-task access.
+            const canEditMap = await permissionsService.getCanEditMapForTasks(
+                tasks,
+                context.userId
+            );
             const serializedTasks = await serializeTasks(
                 tasks,
                 context.user.timezone,
-                { preserveOriginalName: true }
+                { preserveOriginalName: true, canEditMap }
             );
 
             return {
@@ -354,7 +361,10 @@ function registerTaskTools(server, context, tools) {
             const serialized = await serializeTask(
                 task,
                 context.user.timezone,
-                { preserveOriginalName: true }
+                {
+                    preserveOriginalName: true,
+                    canEdit: permissionsService.isWriteAccess(access),
+                }
             );
 
             return {
@@ -588,10 +598,12 @@ function registerTaskTools(server, context, tools) {
 
             await notifyAssignee(reloadedTask, null, context.userId);
 
+            // reloadedTask was fetched via findByIdAndUser, scoped to
+            // context.userId: this is always the caller's own task.
             const serialized = await serializeTask(
                 reloadedTask,
                 context.user.timezone,
-                { preserveOriginalName: true }
+                { preserveOriginalName: true, canEdit: true }
             );
 
             return {
@@ -963,10 +975,11 @@ function registerTaskTools(server, context, tools) {
                 context.userId
             );
 
+            // canWrite (RW/owner) was already verified above for this task.
             const serialized = await serializeTask(
                 reloadedTask,
                 context.user.timezone,
-                { preserveOriginalName: true }
+                { preserveOriginalName: true, canEdit: true }
             );
 
             return {
@@ -1059,10 +1072,11 @@ function registerTaskTools(server, context, tools) {
                 ],
             });
 
+            // canWrite (RW/owner) was already verified above for this task.
             const serialized = await serializeTask(
                 reloadedTask,
                 context.user.timezone,
-                { preserveOriginalName: true }
+                { preserveOriginalName: true, canEdit: true }
             );
 
             return {
@@ -1149,10 +1163,11 @@ function registerTaskTools(server, context, tools) {
                 ],
             });
 
+            // canWrite (RW/owner) was already verified above for this task.
             const serialized = await serializeTask(
                 reloadedTask,
                 context.user.timezone,
-                { preserveOriginalName: true }
+                { preserveOriginalName: true, canEdit: true }
             );
 
             return {
@@ -1298,10 +1313,12 @@ function registerTaskTools(server, context, tools) {
                 }
             );
 
+            // reloadedSubtask was fetched via findByIdAndUser, scoped to
+            // context.userId: this is always the caller's own subtask.
             const serialized = await serializeTask(
                 reloadedSubtask,
                 context.user.timezone,
-                { preserveOriginalName: true }
+                { preserveOriginalName: true, canEdit: true }
             );
 
             return {
