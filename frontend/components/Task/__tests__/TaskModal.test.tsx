@@ -283,4 +283,66 @@ describe('TaskModal', () => {
             expect(updateTask).toHaveBeenCalledWith('t-1', { project_id: 7 })
         );
     });
+
+    describe('size', () => {
+        it('picks a size from the dropdown and saves it on submit', async () => {
+            renderPanel();
+
+            fireEvent.click(screen.getByRole('button', { name: /^Unset$/ }));
+            fireEvent.click(screen.getByTestId('size-option-L'));
+            fireEvent.click(screen.getByTestId('task-save-button'));
+
+            await waitFor(() =>
+                expect(updateTask).toHaveBeenCalledWith('t-1', { size: 'L' })
+            );
+        });
+
+        it('sends size unset ("none") back as null', async () => {
+            render(
+                <TaskModal
+                    isOpen
+                    onClose={jest.fn()}
+                    task={{ ...task, size: 'M' }}
+                />
+            );
+
+            fireEvent.click(screen.getByRole('button', { name: /^M$/ }));
+            fireEvent.click(screen.getByTestId('size-option-none'));
+            fireEvent.click(screen.getByTestId('task-save-button'));
+
+            await waitFor(() =>
+                expect(updateTask).toHaveBeenCalledWith('t-1', { size: null })
+            );
+        });
+
+        it('does not include priority when only size changes', async () => {
+            renderPanel();
+
+            fireEvent.click(screen.getByRole('button', { name: /^Unset$/ }));
+            fireEvent.click(screen.getByTestId('size-option-XL'));
+            fireEvent.click(screen.getByTestId('task-save-button'));
+
+            await waitFor(() => expect(updateTask).toHaveBeenCalled());
+            const payload = (updateTask as jest.Mock).mock.calls[0][1];
+            expect(payload).toEqual({ size: 'XL' });
+            expect(payload).not.toHaveProperty('priority');
+        });
+
+        it('shows the size value read-only and disables the dropdown when can_edit is false', () => {
+            render(
+                <TaskModal
+                    isOpen
+                    onClose={jest.fn()}
+                    task={{ ...task, size: 'S', can_edit: false }}
+                />
+            );
+
+            const trigger = screen.getByRole('button', { name: /^S$/ });
+            expect(trigger).toBeDisabled();
+
+            fireEvent.click(trigger);
+            expect(document.querySelector('[data-portal-menu]')).toBeNull();
+            expect(updateTask).not.toHaveBeenCalled();
+        });
+    });
 });

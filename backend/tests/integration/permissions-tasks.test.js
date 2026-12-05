@@ -222,6 +222,40 @@ describe('Tasks Permissions', () => {
             expect(patchRes.body.error).toBe('Forbidden');
         });
 
+        it('PATCH size on a ro-shared project task is rejected with 403 and the size is left unchanged', async () => {
+            const project = await Project.create({
+                name: 'RO Shared Project (size)',
+                user_id: user.id,
+            });
+            await agent.post('/api/shares').send({
+                resource_type: 'project',
+                resource_uid: project.uid,
+                target_user_email: otherUser.email,
+                access_level: 'ro',
+            });
+
+            const otherAgent = request.agent(app);
+            await otherAgent
+                .post('/api/login')
+                .send({ email: otherUser.email, password: 'password123' });
+            await acceptAllInvitations(otherAgent);
+
+            const sharedTask = await Task.create({
+                name: 'Shared Sized Task',
+                user_id: user.id,
+                project_id: project.id,
+                size: 'S',
+            });
+
+            const patchRes = await otherAgent
+                .patch(`/api/task/${sharedTask.uid}`)
+                .send({ size: 'XL' });
+            expect(patchRes.status).toBe(403);
+
+            const unchanged = await Task.findByPk(sharedTask.id);
+            expect(unchanged.size).toBe('S');
+        });
+
         it('serializeTask defaults can_edit to false (fail closed) when no access is resolved by the caller', async () => {
             const myTask = await Task.create({
                 name: 'Unresolved Access Task',
