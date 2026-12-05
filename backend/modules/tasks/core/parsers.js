@@ -25,8 +25,24 @@ function parseEstimatedMinutes(value) {
     return minutes;
 }
 
+// A rough task size label (S/M/L/XL), independent of priority. undefined is
+// returned as-is so the builders can skip the field on update; null/empty/
+// "unset" (case-insensitive) clear it; other strings are normalized to their
+// uppercased, trimmed form and left to the model's isIn validator.
+function parseSize(size) {
+    if (size === undefined) return undefined;
+    if (size === null) return null;
+    if (typeof size === 'string') {
+        const trimmed = size.trim();
+        if (trimmed === '' || trimmed.toLowerCase() === 'unset') return null;
+        return trimmed.toUpperCase();
+    }
+    return size;
+}
+
 module.exports = {
     parsePriority,
     parseStatus,
     parseEstimatedMinutes,
+    parseSize,
 };
