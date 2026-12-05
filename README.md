@@ -20,6 +20,28 @@ More screenshots are [available here](#screenshots).
 
 ---
 
+## 🆕 Task Size (S / M / L / XL)
+
+Estimate effort at a glance. Set a task's **size** — **S, M, L, XL, or Unset** — from a dropdown on **both** the task list and the task details panel. Changes save instantly and stay in sync across every view.
+
+<p align="center">
+  <img src="docs/assets/task-size-demo.gif" alt="Setting a task's size from the list and the details panel, kept in sync" width="820">
+</p>
+
+> ▶️ Full-quality screen recording: [`docs/assets/task-size-demo.mp4`](docs/assets/task-size-demo.mp4)
+
+**Why it helps**
+
+- **Plan faster** — gauge effort inline while triaging, without opening each task.
+- **Always available default** — *Unset* is the default and a first-class option, so a task is never forced into a size.
+- **Independent of priority** — size answers "how big?", priority answers "how urgent?"; set either, both, or neither.
+- **Saved instantly, consistent everywhere** — one click writes through a single source of truth; the list and details never disagree.
+- **Permission-aware** — only users with edit access can change size; viewers see the value read-only.
+
+<sub>The clip above was produced by driving the real running app with <a href="https://playwright.dev">Playwright</a>'s built-in video recording (a JS library that captures a live webpage to video), then encoded to GIF/MP4 with ffmpeg — see <a href="#recording-the-demo-video">Recording the demo video</a>.</sub>
+
+---
+
 ## 💖 Enjoying tududi?
 
 Help keep it free and actively developed by [buying me a coffee](https://coff.ee/chrisveleris) ☕, [becoming a sponsor](https://github.com/sponsors/chrisvel), or [supporting on Patreon](https://www.patreon.com/ChrisVeleris). You can also support the project by purchasing a **hosted subscription** for a hassle-free, managed solution. Every contribution helps maintain this project and build new features!
@@ -40,6 +62,7 @@ For the thinking behind tududi, read:
 ## ✨ Features
 
 - **Task Management**: Create, update, and delete tasks. Mark tasks as completed and view them by different filters (Today, Upcoming, Someday). Order them by Name, Due Date, Date Created, or Priority.
+- **Task Size (S/M/L/XL)**: Estimate effort with an optional size label, editable from the task list or details and kept in sync across views. Independent of priority and permission-aware. [See it in action](#-task-size-s--m--l--xl).
 - **Subtasks**: Break down complex tasks into smaller, manageable subtasks with progress tracking and seamless navigation.
 - **Recurring Tasks**: Comprehensive recurring task system with intelligent parent-child relationships:
     - **Multiple Recurrence Patterns**: Daily, weekly, monthly, monthly on specific weekdays, and monthly last day
@@ -269,6 +292,31 @@ npm run frontend:dev  # Terminal 2 - Frontend on :8080
 ```
 
 For database management, testing, and detailed development instructions, see [docs.tududi.com](https://docs.tududi.com)
+
+### Recording the demo video
+
+The Task Size clip is generated from the **real running app** — no mockups. [Playwright](https://playwright.dev) opens the live webpage (`:8080`), drives the feature, and records the browser to a `.webm` via its built-in video recording; [ffmpeg](https://ffmpeg.org) then encodes it to `.mp4` and `.gif`.
+
+```bash
+# 1. Start the app (frontend :8080, backend :3002) and log in once
+DATABASE_URL=postgres://tududi:tududi@localhost:5432/tududi_dev npm start
+
+# 2. Record the live feature walkthrough to a .webm
+#    (a short Playwright script that logs in, sets size in the list,
+#     opens the details panel, changes it, and narrates with overlays)
+APP_URL=http://localhost:8080 \
+E2E_EMAIL=you@example.com E2E_PASSWORD=yourpass \
+node scripts/record-task-size-demo.js
+
+# 3. Encode to MP4 + GIF
+ffmpeg -y -i demo.webm -movflags +faststart -pix_fmt yuv420p \
+  -c:v libx264 -crf 23 docs/assets/task-size-demo.mp4
+ffmpeg -y -i demo.webm -vf \
+  "fps=12,scale=820:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" \
+  docs/assets/task-size-demo.gif
+```
+
+This approach is preferable to a purely synthetic video tool (e.g. Remotion) here because it shows the actual shipped UI behaving exactly as a user sees it.
 
 ## 🔌 API
 
