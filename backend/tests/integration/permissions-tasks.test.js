@@ -1,7 +1,11 @@
 const request = require('supertest');
 const app = require('../../app');
 const { Task, Project, Permission } = require('../../models');
-const { createTestUser } = require('../helpers/testUtils');
+const {
+    createTestUser,
+    acceptAllInvitations,
+} = require('../helpers/testUtils');
+const { serializeTask } = require('../../modules/tasks/core/serializers');
 
 describe('Tasks Permissions', () => {
     let user, otherUser, agent;
@@ -148,6 +152,140 @@ describe('Tasks Permissions', () => {
             (task) => task.id
         );
         expect(suggestedTaskIds).not.toContain(otherTask.id);
+    });
+
+    describe('can_edit display flag', () => {
+        it("GET /api/task/:uid reports can_edit: true for the owner's own task", async () => {
+            const myTask = await Task.create({
+                name: 'My Task',
+                user_id: user.id,
+            });
+
+            const res = await agent.get(`/api/task/${myTask.uid}`);
+            expect(res.status).toBe(200);
+            expect(res.body.can_edit).toBe(true);
+        });
+
+        it("GET /api/tasks reports can_edit: true for the owner's own task in the list", async () => {
+            await Task.create({ name: 'My Task', user_id: user.id });
+
+            const res = await agent.get('/api/tasks');
+            expect(res.status).toBe(200);
+            expect(res.body.tasks.length).toBeGreaterThan(0);
+            res.body.tasks.forEach((task) => {
+                expect(task.can_edit).toBe(true);
+            });
+        });
+
+        it('GET /api/task/:uid reports can_edit: false for a ro-shared project task, and PATCH is still rejected with 403', async () => {
+            const project = await Project.create({
+                name: 'RO Shared Project',
+                user_id: user.id,
+            });
+            await agent.post('/api/shares').send({
+                resource_type: 'project',
+                resource_uid: project.uid,
+                target_user_email: otherUser.email,
+                access_level: 'ro',
+            });
+
+            const otherAgent = request.agent(app);
+            await otherAgent
+                .post('/api/login')
+                .send({ email: otherUser.email, password: 'password123' });
+            await acceptAllInvitations(otherAgent);
+
+            const sharedTask = await Task.create({
+                name: 'Shared Task',
+                user_id: user.id,
+                project_id: project.id,
+            });
+
+            const getRes = await otherAgent.get(`/api/task/${sharedTask.uid}`);
+            expect(getRes.status).toBe(200);
+            expect(getRes.body.can_edit).toBe(false);
+
+            const listRes = await otherAgent.get('/api/tasks');
+            expect(listRes.status).toBe(200);
+            const listedTask = listRes.body.tasks.find(
+                (t) => t.uid === sharedTask.uid
+            );
+            expect(listedTask).toBeDefined();
+            expect(listedTask.can_edit).toBe(false);
+
+            // Enforcement is independent of the display flag: a ro user's
+            // PATCH must still be rejected server-side.
+            const patchRes = await otherAgent
+                .patch(`/api/task/${sharedTask.uid}`)
+                .send({ name: 'Attempted Edit' });
+            expect(patchRes.status).toBe(403);
+            expect(patchRes.body.error).toBe('Forbidden');
+        });
+
+        it('PATCH size on a ro-shared project task is rejected with 403 and the size is left unchanged', async () => {
+            const project = await Project.create({
+                name: 'RO Shared Project (size)',
+                user_id: user.id,
+            });
+            await agent.post('/api/shares').send({
+                resource_type: 'project',
+                resource_uid: project.uid,
+                target_user_email: otherUser.email,
+                access_level: 'ro',
+            });
+
+            const otherAgent = request.agent(app);
+            await otherAgent
+                .post('/api/login')
+                .send({ email: otherUser.email, password: 'password123' });
+            await acceptAllInvitations(otherAgent);
+
+            const sharedTask = await Task.create({
+                name: 'Shared Sized Task',
+                user_id: user.id,
+                project_id: project.id,
+                size: 'S',
+            });
+
+            const patchRes = await otherAgent
+                .patch(`/api/task/${sharedTask.uid}`)
+                .send({ size: 'XL' });
+            expect(patchRes.status).toBe(403);
+
+            const unchanged = await Task.findByPk(sharedTask.id);
+            expect(unchanged.size).toBe('S');
+        });
+
+        it('serializeTask defaults can_edit to false (fail closed) when no access is resolved by the caller', async () => {
+            const myTask = await Task.create({
+                name: 'Unresolved Access Task',
+                user_id: user.id,
+            });
+
+            // Neither canEdit nor canEditMap supplied: a caller that forgot
+            // to resolve real access must never read as editable.
+            const serialized = await serializeTask(myTask, 'UTC', {});
+            expect(serialized.can_edit).toBe(false);
+
+            // An explicit canEdit still wins over the default.
+            const explicitTrue = await serializeTask(myTask, 'UTC', {
+                canEdit: true,
+            });
+            expect(explicitTrue.can_edit).toBe(true);
+
+            // A canEditMap without an entry for this task still falls back
+            // to the fail-closed default, not an open one.
+            const emptyMap = await serializeTask(myTask, 'UTC', {
+                canEditMap: new Map(),
+            });
+            expect(emptyMap.can_edit).toBe(false);
+
+            // A canEditMap with an entry for this task is honored.
+            const populatedMap = await serializeTask(myTask, 'UTC', {
+                canEditMap: new Map([[myTask.id, true]]),
+            });
+            expect(populatedMap.can_edit).toBe(true);
+        });
     });
 
     describe('Subtask access via shared project (#1425)', () => {

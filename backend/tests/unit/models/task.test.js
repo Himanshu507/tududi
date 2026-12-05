@@ -62,6 +62,29 @@ describe('Task Model', () => {
 
             await expect(Task.create(taskData)).rejects.toThrow();
         });
+
+        it.each(['S', 'M', 'L', 'XL'])(
+            'should accept %s as a valid size',
+            async (size) => {
+                const task = await Task.create({
+                    name: 'Test Task',
+                    user_id: user.id,
+                    size,
+                });
+
+                expect(task.size).toBe(size);
+            }
+        );
+
+        it('should reject an invalid size', async () => {
+            const taskData = {
+                name: 'Test Task',
+                user_id: user.id,
+                size: 'XXL',
+            };
+
+            await expect(Task.create(taskData)).rejects.toThrow();
+        });
     });
 
     describe('constants', () => {
@@ -129,6 +152,7 @@ describe('Task Model', () => {
             expect(task.priority).toBe(0);
             expect(task.status).toBe(0);
             expect(task.recurrence_type).toBe('none');
+            expect(task.size).toBeNull();
         });
     });
 

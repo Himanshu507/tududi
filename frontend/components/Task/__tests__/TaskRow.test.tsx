@@ -659,4 +659,78 @@ describe('TaskRow', () => {
             );
         });
     });
+
+    describe('size dropdown in the toolbar', () => {
+        const updateTaskMock = tasksService.updateTask as jest.Mock;
+        beforeEach(() => updateTaskMock.mockReset());
+
+        it('saves the picked size immediately from the list toolbar', async () => {
+            updateTaskMock.mockResolvedValue({
+                ...baseTask(),
+                size: 'M',
+            });
+            renderRow(baseTask());
+            fireEvent.click(screen.getByText('Buy tickets'));
+
+            fireEvent.click(screen.getByLabelText('Size'));
+            fireEvent.click(screen.getByTestId('size-option-M'));
+
+            await waitFor(() =>
+                expect(updateTaskMock).toHaveBeenCalledWith('task-1', {
+                    size: 'M',
+                })
+            );
+        });
+
+        it('shows an unset size without a badge, and Unset stays selectable', async () => {
+            updateTaskMock.mockResolvedValue({
+                ...baseTask(),
+                size: null,
+            });
+            renderRow(baseTask({ size: null }));
+            fireEvent.click(screen.getByText('Buy tickets'));
+
+            const trigger = screen.getByLabelText('Size');
+            expect(trigger).not.toHaveTextContent(/^(S|M|L|XL)$/);
+
+            fireEvent.click(trigger);
+            fireEvent.click(screen.getByTestId('size-option-none'));
+
+            await waitFor(() =>
+                expect(updateTaskMock).toHaveBeenCalledWith('task-1', {
+                    size: null,
+                })
+            );
+        });
+
+        it('does not touch priority when only size changes', async () => {
+            updateTaskMock.mockResolvedValue({
+                ...baseTask(),
+                size: 'XL',
+            });
+            renderRow(baseTask({ priority: 'high' }));
+            fireEvent.click(screen.getByText('Buy tickets'));
+
+            fireEvent.click(screen.getByLabelText('Size'));
+            fireEvent.click(screen.getByTestId('size-option-XL'));
+
+            await waitFor(() => expect(updateTaskMock).toHaveBeenCalled());
+            const payload = updateTaskMock.mock.calls[0][1];
+            expect(payload).toEqual({ size: 'XL' });
+            expect(payload).not.toHaveProperty('priority');
+        });
+
+        it('disables the size control for a read-only (can_edit: false) task', () => {
+            renderRow(baseTask({ size: 'L', can_edit: false }));
+            fireEvent.click(screen.getByText('Buy tickets'));
+
+            const trigger = screen.getByLabelText('Size');
+            expect(trigger).toBeDisabled();
+            expect(trigger).toHaveTextContent('L');
+
+            fireEvent.click(trigger);
+            expect(document.querySelector('[data-portal-menu]')).toBeNull();
+            expect(updateTaskMock).not.toHaveBeenCalled();
+        });
+    });
 });

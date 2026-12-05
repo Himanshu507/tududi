@@ -4,6 +4,7 @@ const { computeTaskMetrics } = require('../queries/metrics-computation');
 const { getTaskTodayMoveCounts } = require('../taskEventService');
 const { Task } = require('../../../models');
 const { Op } = require('sequelize');
+const permissionsService = require('../../../services/permissionsService');
 
 async function handleRecurringTasks(userId, queryType) {
     return;
@@ -34,12 +35,18 @@ async function buildGroupedTasks(
     );
 }
 
-async function serializeGroupedTasks(groupedTasks, timezone) {
+async function serializeGroupedTasks(
+    groupedTasks,
+    timezone,
+    canEditMap = null
+) {
     if (!groupedTasks) return null;
 
     const serialized = {};
     for (const [groupName, groupTasks] of Object.entries(groupedTasks)) {
-        serialized[groupName] = await serializeTasks(groupTasks, timezone);
+        serialized[groupName] = await serializeTasks(groupTasks, timezone, {
+            canEditMap,
+        });
     }
     return serialized;
 }
@@ -100,6 +107,13 @@ async function addDashboardLists(
         });
     }
 
+    // Resolved once across every dashboard list combined (not once per
+    // list/task) - see permissionsService.getAccessMapForTasks.
+    const canEditMap = await permissionsService.getCanEditMapForTasks(
+        allTasks,
+        userId
+    );
+
     // Parallelize all serialization calls with shared pre-fetched maps
     const keys = Object.keys(listKeyMap);
     const serializedArrays = await Promise.all(
@@ -107,7 +121,7 @@ async function addDashboardLists(
             serializeTasks(
                 listKeyMap[key],
                 timezone,
-                serializationOptions,
+                { ...serializationOptions, canEditMap },
                 moveCountMap,
                 parentUidMap
             )

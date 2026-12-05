@@ -175,8 +175,17 @@ async function serializePlan(plan, userId, timezone, scopeWhere = null) {
               ).map((row) => row.id)
           )
         : null;
+    // The plan can hold tasks shared at any level (ro included) via
+    // visibleTaskWhere/ownershipOrPermissionWhere, so can_edit must reflect
+    // the viewer's real per-task access - see
+    // permissionsService.getCanEditMapForTasks.
+    const canEditMap = await permissionsService.getCanEditMapForTasks(
+        tasks,
+        userId
+    );
     const serialized = await serializeTasks(tasks, timezone, {
         preserveOriginalName: true,
+        canEditMap,
     });
     const byId = new Map(tasks.map((task, i) => [task.id, serialized[i]]));
 
@@ -460,10 +469,22 @@ async function getCandidates(
         ({ group, task }) => group !== 'suggested' || shown.has(task.id)
     );
 
+    // Candidates are drawn from computeTaskMetrics and findTasksTaggedToday,
+    // both scoped by ownership/permission/assignment, so they can include
+    // tasks shared at any level (ro included). Resolved once across every
+    // group combined (not once per group/task) - see
+    // permissionsService.getCanEditMapForTasks.
+    const allCandidateTasks = GROUP_ORDER.flatMap((key) => unique[key]);
+    const canEditMap = await permissionsService.getCanEditMapForTasks(
+        allCandidateTasks,
+        user.id
+    );
+
     const result = {};
     for (const key of GROUP_ORDER) {
         result[key] = await serializeTasks(unique[key], timezone, {
             preserveOriginalName: true,
+            canEditMap,
         });
     }
     result.ranked = ranked.map(({ task }) => task.uid);

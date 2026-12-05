@@ -78,6 +78,16 @@ module.exports = (sequelize) => {
                     max: 2,
                 },
             },
+            // A rough size label for the task (S/M/L/XL). null means unset
+            // (the default) and is independent of priority.
+            size: {
+                type: DataTypes.STRING,
+                allowNull: true,
+                defaultValue: null,
+                validate: {
+                    isIn: [['S', 'M', 'L', 'XL']],
+                },
+            },
             status: {
                 type: DataTypes.INTEGER,
                 allowNull: false,
@@ -400,6 +410,13 @@ module.exports = (sequelize) => {
         LOW: 0,
         MEDIUM: 1,
         HIGH: 2,
+    };
+
+    Task.SIZE = {
+        SMALL: 'S',
+        MEDIUM: 'M',
+        LARGE: 'L',
+        EXTRA_LARGE: 'XL',
     };
 
     Task.STATUS = {

@@ -2,7 +2,7 @@ const request = require('supertest');
 const app = require('../../app');
 const path = require('path');
 const fs = require('fs').promises;
-const { Task, User, TaskAttachment } = require('../../models');
+const { Task, User, TaskAttachment, TaskEvent } = require('../../models');
 const { createTestUser } = require('../helpers/testUtils');
 const { getConfig } = require('../../config/config');
 
@@ -40,6 +40,24 @@ describe('Tasks Routes', () => {
             expect(response.body.priority).toBe(taskData.priority);
             expect(response.body.status).toBe(taskData.status);
             expect(response.body.user_id).toBe(user.id);
+        });
+
+        it('should accept size on create', async () => {
+            const response = await agent
+                .post('/api/task')
+                .send({ name: 'Sized Task', size: 'L' });
+
+            expect(response.status).toBe(201);
+            expect(response.body.size).toBe('L');
+        });
+
+        it('should default size to null when not provided', async () => {
+            const response = await agent
+                .post('/api/task')
+                .send({ name: 'Unsized Task' });
+
+            expect(response.status).toBe(201);
+            expect(response.body.size).toBeNull();
         });
 
         it('should accept description as an alias for note', async () => {
@@ -190,6 +208,37 @@ describe('Tasks Routes', () => {
             expect(response.body.note).toBe(updateData.note);
             expect(response.body.priority).toBe(updateData.priority);
             expect(response.body.status).toBe(updateData.status);
+        });
+
+        it('should update size', async () => {
+            const response = await agent
+                .patch(`/api/task/${task.uid}`)
+                .send({ size: 'L' });
+
+            expect(response.status).toBe(200);
+            expect(response.body.size).toBe('L');
+            await task.reload();
+            expect(task.size).toBe('L');
+
+            const sizeEvent = await TaskEvent.findOne({
+                where: { task_id: task.id, field_name: 'size' },
+            });
+            expect(sizeEvent).not.toBeNull();
+            expect(sizeEvent.event_type).toBe('size_changed');
+            expect(sizeEvent.new_value).toEqual({ size: 'L' });
+        });
+
+        it('should clear size when sent as "unset"', async () => {
+            await task.update({ size: 'M' });
+
+            const response = await agent
+                .patch(`/api/task/${task.uid}`)
+                .send({ size: 'unset' });
+
+            expect(response.status).toBe(200);
+            expect(response.body.size).toBeNull();
+            await task.reload();
+            expect(task.size).toBeNull();
         });
 
         it('should update note when sent as description', async () => {

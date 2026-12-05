@@ -2,6 +2,7 @@
 
 const moment = require('moment-timezone');
 const { serializeTasks } = require('../../tasks/core/serializers');
+const permissionsService = require('../../../services/permissionsService');
 
 const BUCKET_KEYS = ['overdue', 'today', 'tomorrow', 'upcoming', 'no_date'];
 
@@ -51,6 +52,15 @@ async function buildColumns(
 ) {
     const selfPersonUid = userIdToSelfPersonUid[userId] || null;
 
+    // Resolved once across every column/bucket combined (not once per
+    // task) - see permissionsService.getAccessMapForTasks. The board can
+    // include tasks shared at any level (ro included), so can_edit must
+    // reflect the viewer's real per-task access, not a blanket default.
+    const canEditMap = await permissionsService.getCanEditMapForTasks(
+        tasks,
+        userId
+    );
+
     // personUid -> { raw buckets }
     const byPerson = new Map();
     const ensure = (personUid) => {
@@ -89,6 +99,7 @@ async function buildColumns(
             // ("Daily", "Weekly"), since the board lists what to do.
             serialized[key] = await serializeTasks(buckets[key], tz, {
                 preserveOriginalName: true,
+                canEditMap,
             });
             counts[key] = buckets[key].length;
         }

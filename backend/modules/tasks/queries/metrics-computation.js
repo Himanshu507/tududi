@@ -388,6 +388,13 @@ async function getTaskMetrics(userId, timezone) {
         });
     }
 
+    // Resolved once across every metrics list combined (not once per
+    // list/task) - see permissionsService.getAccessMapForTasks.
+    const canEditMap = await permissionsService.getCanEditMapForTasks(
+        allTasks,
+        userId
+    );
+
     // Parallelize all 6 serialization calls with shared pre-fetched maps
     const [
         tasks_in_progress,
@@ -400,42 +407,42 @@ async function getTaskMetrics(userId, timezone) {
         serializeTasks(
             metrics.tasks_in_progress,
             timezone,
-            {},
+            { canEditMap },
             moveCountMap,
             parentUidMap
         ),
         serializeTasks(
             metrics.today_plan_tasks,
             timezone,
-            {},
+            { canEditMap },
             moveCountMap,
             parentUidMap
         ),
         serializeTasks(
             metrics.tasks_due_today,
             timezone,
-            {},
+            { canEditMap },
             moveCountMap,
             parentUidMap
         ),
         serializeTasks(
             metrics.tasks_overdue,
             timezone,
-            {},
+            { canEditMap },
             moveCountMap,
             parentUidMap
         ),
         serializeTasks(
             metrics.suggested_tasks,
             timezone,
-            {},
+            { canEditMap },
             moveCountMap,
             parentUidMap
         ),
         serializeTasks(
             metrics.tasks_completed_today,
             timezone,
-            {},
+            { canEditMap },
             moveCountMap,
             parentUidMap
         ),

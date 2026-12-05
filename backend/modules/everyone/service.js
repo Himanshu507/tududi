@@ -233,6 +233,15 @@ async function getEveryoneTimeline(user, timezone, { from, days } = {}) {
         );
     };
 
+    // Resolved once across the whole timeline (not once per lane/task) -
+    // see permissionsService.getAccessMapForTasks. The timeline can include
+    // tasks shared at any level (ro included), so can_edit must reflect the
+    // viewer's real per-task access, not a blanket default.
+    const canEditMap = await permissionsService.getCanEditMapForTasks(
+        allTasks,
+        user.id
+    );
+
     const selfPersonUid = userIdToSelfPersonUid[user.id] || null;
     const byPerson = new Map();
     for (const uid of Object.values(userIdToSelfPersonUid)) {
@@ -268,6 +277,7 @@ async function getEveryoneTimeline(user, timezone, { from, days } = {}) {
             is_self: isSelf,
             tasks: await serializeTasks(laneTasks, tz, {
                 preserveOriginalName: true,
+                canEditMap,
             }),
         });
     }

@@ -251,6 +251,52 @@ describe('GET /api/everyone', () => {
         });
     });
 
+    it("reports can_edit per the viewer's real access: true for the owner, false for a ro collaborator", async () => {
+        // A fresh project shared directly at ro (separate from the
+        // beforeEach rw area share, since re-sharing at a lower level never
+        // downgrades an existing accepted grant - see services/applyPerms.js
+        // maxAccess).
+        const roProject = await Project.create({
+            name: 'RO Shared Project',
+            user_id: owner.id,
+        });
+        await ownerAgent.post('/api/shares').send({
+            resource_type: 'project',
+            resource_uid: roProject.uid,
+            target_user_email: mate.email,
+            access_level: 'ro',
+        });
+        await acceptAllInvitations(mateAgent);
+
+        await Task.create({
+            name: 'Owner RO-shared task',
+            user_id: owner.id,
+            project_id: roProject.id,
+            due_date: new Date(),
+        });
+
+        const ownerRes = await ownerAgent.get('/api/everyone');
+        expect(ownerRes.status).toBe(200);
+        const ownerColumn = ownerRes.body.columns.find((c) => c.is_self);
+        const ownerTask = ownerColumn.today.find(
+            (t) => t.name === 'Owner RO-shared task'
+        );
+        expect(ownerTask).toBeDefined();
+        expect(ownerTask.can_edit).toBe(true);
+
+        const mateRes = await mateAgent.get('/api/everyone');
+        expect(mateRes.status).toBe(200);
+        const ownerColumnForMate = mateRes.body.columns.find(
+            (c) => c.person.uid === ownerSelf.uid
+        );
+        expect(ownerColumnForMate).toBeDefined();
+        const sharedTaskForMate = ownerColumnForMate.today.find(
+            (t) => t.name === 'Owner RO-shared task'
+        );
+        expect(sharedTaskForMate).toBeDefined();
+        expect(sharedTaskForMate.can_edit).toBe(false);
+    });
+
     it('returns board totals in the summary', async () => {
         const mk = (name, due, user) =>
             Task.create({

@@ -40,6 +40,10 @@ export interface Task {
     original_name?: string;
     status: StatusType | number;
     priority?: PriorityType | number;
+    size?: SizeType;
+    // Display-only: whether the current viewer may edit this task. Missing
+    // (older responses, tests) is treated as editable.
+    can_edit?: boolean;
     due_date?: string;
     due_time?: string | null;
     due_has_time?: boolean;
@@ -131,6 +135,16 @@ export type StatusType =
     | 'cancelled'
     | 'planned';
 export type PriorityType = 'low' | 'medium' | 'high' | null | undefined;
+// A rough size label for the task. null/undefined means unset (the
+// default) and is independent of priority.
+export type SizeType = 'S' | 'M' | 'L' | 'XL' | null | undefined;
+export const SIZE_OPTIONS: { value: SizeType; labelKey: string }[] = [
+    { value: null, labelKey: 'size.none' },
+    { value: 'S', labelKey: 'size.s' },
+    { value: 'M', labelKey: 'size.m' },
+    { value: 'L', labelKey: 'size.l' },
+    { value: 'XL', labelKey: 'size.xl' },
+];
 export type RecurrenceType =
     | 'none'
     | 'daily'
