@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Size — HLD &amp; Approach · tududi</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  img, svg { max-width: 100%; display: block; }
+  :root {
+    --ink: #16181d;
+    --ink-soft: #3a3f4a;
+    --paper: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef0f4;
+    --line: #d9dce3;
+    --line-soft: #e6e8ee;
+    --muted: #6b7180;
+    --accent: #2f7d6b;
+    --accent-ink: #1f5a4c;
+    --accent-wash: #e4f0ec;
+    --wire: #4a6fa5;
+    --wire-wash: #e7edf6;
+    --good: #2f7d4f;
+    --warn: #b07a19;
+    --crit: #b4472f;
+    /* size ramp (sequential) */
+    --sz-unset: #c3c8d2;
+    --sz-s: #8fc4b6;
+    --sz-m: #4ea38c;
+    --sz-l: #2f7d6b;
+    --sz-xl: #1c5447;
+
+    --maxw: 1080px;
+    --r: 10px;
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e8eaf0;
+      --ink-soft: #c2c7d2;
+      --paper: #0e0f13;
+      --surface: #16181e;
+      --surface-2: #1d2027;
+      --line: #2b2f38;
+      --line-soft: #23262e;
+      --muted: #8b92a1;
+      --accent: #58b79f;
+      --accent-ink: #7fcbb6;
+      --accent-wash: #16302a;
+      --wire: #7a9bbd;
+      --wire-wash: #182230;
+      --good: #5bb37d;
+      --warn: #d6a24a;
+      --crit: #e0765c;
+      --sz-unset: #3a4049;
+      --sz-s: #2d5a4f;
+      --sz-m: #3a8773;
+      --sz-l: #58b79f;
+      --sz-xl: #8fd6c3;
+    }
+  }
+  :root[data-theme="light"] {
+    --ink: #16181d; --ink-soft: #3a3f4a; --paper: #f5f6f8; --surface: #ffffff;
+    --surface-2: #eef0f4; --line: #d9dce3; --line-soft: #e6e8ee; --muted: #6b7180;
+    --accent: #2f7d6b; --accent-ink: #1f5a4c; --accent-wash: #e4f0ec; --wire: #4a6fa5;
+    --wire-wash: #e7edf6; --good: #2f7d4f; --warn: #b07a19; --crit: #b4472f;
+    --sz-unset: #c3c8d2; --sz-s: #8fc4b6; --sz-m: #4ea38c; --sz-l: #2f7d6b; --sz-xl: #1c5447;
+  }
+  :root[data-theme="dark"] {
+    --ink: #e8eaf0; --ink-soft: #c2c7d2; --paper: #0e0f13; --surface: #16181e;
+    --surface-2: #1d2027; --line: #2b2f38; --line-soft: #23262e; --muted: #8b92a1;
+    --accent: #58b79f; --accent-ink: #7fcbb6; --accent-wash: #16302a; --wire: #7a9bbd;
+    --wire-wash: #182230; --good: #5bb37d; --warn: #d6a24a; --crit: #e0765c;
+    --sz-unset: #3a4049; --sz-s: #2d5a4f; --sz-m: #3a8773; --sz-l: #58b79f; --sz-xl: #8fd6c3;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--sans); line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px 96px; }
+
+  /* ---- header ---- */
+  header.masthead {
+    border-bottom: 1px solid var(--line);
+    padding: 48px 0 32px;
+    margin-bottom: 8px;
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent); font-weight: 600;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  h1 {
+    font-family: var(--sans); font-weight: 700; letter-spacing: -0.02em;
+    font-size: clamp(30px, 5vw, 48px); line-height: 1.08; margin: 16px 0 10px;
+    text-wrap: balance; max-width: 18ch;
+  }
+  .lede { color: var(--ink-soft); font-size: 18px; max-width: 60ch; margin: 0; }
+  .meta {
+    margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 10px;
+    font-family: var(--mono); font-size: 12.5px;
+  }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface);
+    padding: 5px 11px; border-radius: 999px; color: var(--ink-soft);
+    display: inline-flex; gap: 7px; align-items: center;
+  }
+  .chip b { color: var(--ink); font-weight: 600; }
+
+  /* ---- section ---- */
+  section { margin-top: 56px; scroll-margin-top: 24px; }
+  .sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+  .sec-num {
+    font-family: var(--serif); font-size: 40px; line-height: 1;
+    color: var(--accent); opacity: .85; font-style: italic;
+    font-variant-numeric: tabular-nums; min-width: 1.4em;
+  }
+  .sec-head h2 {
+    font-size: clamp(22px, 3vw, 28px); letter-spacing: -0.015em;
+    margin: 0; font-weight: 700; text-wrap: balance;
+  }
+  .sec-head p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
+  h3 {
+    font-size: 15px; text-transform: uppercase; letter-spacing: .09em;
+    font-family: var(--mono); color: var(--accent-ink); font-weight: 600;
+    margin: 32px 0 14px;
+  }
+
+  p { max-width: 68ch; }
+  a { color: var(--accent); }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+  p code, li code, td code {
+    background: var(--surface-2); padding: 1px 6px; border-radius: 5px;
+    font-size: .85em; border: 1px solid var(--line-soft);
+  }
+
+  /* ---- cards / grid ---- */
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 760px) { .g2, .g3 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 18px 20px;
+  }
+  .card h4 {
+    margin: 0 0 6px; font-size: 15px; font-weight: 650; letter-spacing: -0.01em;
+  }
+  .card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .card .k {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--muted); display: block; margin-bottom: 8px;
+  }
+
+  /* ---- flow diagram ---- */
+  .flow {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 22px; overflow-x: auto;
+  }
+  .flow-row { display: flex; align-items: stretch; gap: 0; min-width: min-content; }
+  .node {
+    flex: 1 1 0; min-width: 120px; border: 1px solid var(--line);
+    border-radius: 9px; padding: 12px 13px; background: var(--surface);
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .node .nt { font-weight: 650; font-size: 13.5px; letter-spacing: -0.01em; }
+  .node .ns { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .node.hl { border-color: var(--accent); background: var(--accent-wash); }
+  .node.wire { border-color: var(--wire); background: var(--wire-wash); }
+  .arrow {
+    align-self: center; flex: 0 0 34px; text-align: center; color: var(--muted);
+    font-family: var(--mono); font-size: 16px;
+  }
+  .flow-cap { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 12px; }
+
+  /* ---- data model stack ---- */
+  .hier { display: flex; flex-direction: column; gap: 8px; }
+  .hier-row { display: flex; align-items: center; gap: 12px; }
+  .hier-bar {
+    height: 38px; border-radius: 8px; display: flex; align-items: center;
+    padding: 0 14px; font-weight: 600; font-size: 14px; color: #fff;
+    border: 1px solid rgba(0,0,0,.08);
+  }
+  .hier-note { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+
+  /* ---- table ---- */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 520px; }
+  th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  th {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted); background: var(--surface-2); font-weight: 600;
+  }
+  tr:last-child td { border-bottom: 0; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 12.5px; }
+  .yes { color: var(--good); font-weight: 600; }
+  .no { color: var(--crit); font-weight: 600; }
+
+  /* ---- size ramp ---- */
+  .ramp { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .pill {
+    display: inline-flex; flex-direction: column; gap: 2px; align-items: center;
+    padding: 12px 18px; border-radius: 10px; color: #fff; min-width: 76px;
+    border: 1px solid rgba(0,0,0,.08);
+  }
+  .pill .pv { font-family: var(--mono); font-weight: 700; font-size: 16px; }
+  .pill .pl { font-size: 11px; opacity: .92; }
+  .pill.unset { color: var(--ink); }
+
+  /* ---- callouts ---- */
+  .note {
+    border-left: 3px solid var(--accent); background: var(--accent-wash);
+    padding: 14px 18px; border-radius: 0 var(--r) var(--r) 0; margin: 18px 0;
+    font-size: 14.5px;
+  }
+  .note.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+  .note b { font-weight: 650; }
+  .note p { margin: 0; max-width: 72ch; }
+
+  /* ---- code block ---- */
+  pre {
+    background: var(--ink); color: #e6e8ee; border-radius: var(--r);
+    padding: 16px 18px; overflow-x: auto; font-family: var(--mono);
+    font-size: 12.5px; line-height: 1.6; border: 1px solid var(--line);
+  }
+  pre .c { color: #8b92a1; }
+  pre .k { color: #7fcbb6; }
+  pre .s { color: #d6a24a; }
+
+  /* ---- steps ---- */
+  .steps { display: flex; flex-direction: column; gap: 12px; counter-reset: s; }
+  .step {
+    display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: start;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px;
+  }
+  .step::before {
+    counter-increment: s; content: counter(s);
+    font-family: var(--serif); font-style: italic; font-size: 24px; color: var(--accent);
+    text-align: center; line-height: 1.2;
+  }
+  .step h4 { margin: 0 0 4px; font-size: 15.5px; }
+  .step p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .step .files { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-family: var(--mono); font-size: 11px; background: var(--surface-2);
+    border: 1px solid var(--line-soft); padding: 3px 8px; border-radius: 6px; color: var(--ink-soft);
+  }
+  .tag.new { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-wash); }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); font-family: var(--mono); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 13px; height: 13px; border-radius: 4px; border: 1px solid rgba(0,0,0,.1); }
+
+  footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; font-family: var(--mono); }
+
+  .theme-toggle {
+    position: fixed; top: 16px; right: 16px; z-index: 50;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .04em;
+    background: var(--surface); color: var(--ink-soft);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .node, .card, .step { transition: border-color .15s ease; }
+  }
+</style>
+</head>
+<body>
+<button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle colour theme">
+  <span id="themeIcon">◐</span> <span id="themeLabel">Theme</span>
+</button>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="eyebrow"><span class="dot"></span> High-Level Design &nbsp;·&nbsp; Agentic SDLC Assignment</div>
+    <h1>Task Size (S / M / L / XL) for tududi</h1>
+    <p class="lede">Two blueprints and a plan: how tududi is built today, how the task-size feature threads through it, and what we build first.</p>
+    <div class="meta">
+      <span class="chip"><b>Repo</b> Himanshu507/tududi</span>
+      <span class="chip"><b>Branch</b> feat/task-size</span>
+      <span class="chip"><b>Stack</b> React 18 · Express · Sequelize · Postgres</span>
+      <span class="chip"><b>Status</b> design — pre-implementation</span>
+    </div>
+  </header>
+
+  <!-- ============ SECTION 1 : CURRENT HLD ============ -->
+  <section id="current">
+    <div class="sec-head">
+      <div class="sec-num">01</div>
+      <div>
+        <h2>HLD&nbsp;A — tududi as it stands today</h2>
+        <p>What's already here. The feature has to respect this, not fight it.</p>
+      </div>
+    </div>
+
+    <h3>Runtime topology</h3>
+    <div class="flow">
+      <div class="flow-row">
+        <div class="node"><span class="nt">Browser</span><span class="ns">React 18 + TS</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">Webpack dev</span><span class="ns">:8080 · HMR · proxy</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">Express API</span><span class="ns">:3002 · session</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">Sequelize ORM</span><span class="ns">models · migrations</span></div>
+        <div class="arrow">→</div>
+        <div class="node wire"><span class="nt">PostgreSQL</span><span class="ns">DATABASE_URL</span></div>
+      </div>
+      <div class="flow-cap">Dev = two servers; 8080 proxies <code>/api/*</code> + <code>/locales/*</code> to 3002. Prod = one Express process serving <code>/dist</code> + API.</div>
+    </div>
+
+    <h3>Backend module anatomy</h3>
+    <p>Every feature lives in <code>backend/modules/[feature]/</code> as a thin pipeline. Routes never touch Sequelize directly — they delegate. The size field plugs into this exact chain.</p>
+    <div class="flow">
+      <div class="flow-row">
+        <div class="node"><span class="nt">routes.js</span><span class="ns">thin HTTP + authz</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">core/parsers</span><span class="ns">normalize body</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">core/builders</span><span class="ns">field whitelist</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">repository.js</span><span class="ns">Sequelize access</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">core/serializers</span><span class="ns">shape response</span></div>
+      </div>
+      <div class="flow-cap">Builders are the real field gate — repository &amp; serializer are field-agnostic (spread-through).</div>
+    </div>
+
+    <h3>Data hierarchy</h3>
+    <div class="card">
+      <div class="hier">
+        <div class="hier-row"><div class="hier-bar" style="background:var(--wire); width:22%">User</div><span class="hier-note">auth · settings · timezone</span></div>
+        <div class="hier-row"><div class="hier-bar" style="background:#6b7fb0; width:34%; margin-left:6%">Area</div><span class="hier-note">optional container</span></div>
+        <div class="hier-row"><div class="hier-bar" style="background:#5a9d8b; width:46%; margin-left:12%">Project</div><span class="hier-note">grants access to its tasks</span></div>
+        <div class="hier-row"><div class="hier-bar" style="background:var(--accent); width:58%; margin-left:18%">Task &nbsp;← size lives here</div><span class="hier-note">+ tags (N:M), subtasks (self-ref)</span></div>
+        <div class="hier-row"><div class="hier-bar" style="background:var(--accent-ink); width:50%; margin-left:26%">Subtask</div><span class="hier-note">parent_task_id</span></div>
+      </div>
+    </div>
+
+    <h3>Authorization — a graded ladder</h3>
+    <div class="grid g2">
+      <div class="card">
+        <span class="k">The gate</span>
+        <p><code>hasAccess(level, 'task', uid)</code> in <code>middleware/authorize.js</code> resolves access and compares on an ordered ladder:</p>
+        <div class="ramp" style="margin-top:12px">
+          <span class="pill" style="background:var(--sz-unset); color:var(--ink)"><span class="pv">none</span><span class="pl">0</span></span>
+          <span class="pill" style="background:var(--sz-m)"><span class="pv">ro</span><span class="pl">1 · read</span></span>
+          <span class="pill" style="background:var(--sz-l)"><span class="pv">rw</span><span class="pl">2 · edit</span></span>
+          <span class="pill" style="background:var(--sz-xl)"><span class="pv">admin</span><span class="pl">3 · owner</span></span>
+        </div>
+      </div>
+      <div class="card">
+        <span class="k">How a task resolves</span>
+        <p>Owner → <b>rw</b>. Assigned person → <b>rw</b>. Otherwise it <b>inherits the parent Project's share level</b> (a project shared <code>ro</code> makes its tasks <code>ro</code>). A direct share can only raise the level. Admins are scoped like everyone — no blanket access.</p>
+      </div>
+    </div>
+    <div class="note">
+      <p><b>Load-bearing fact for this feature:</b> <code>PATCH /task/:uid</code> is already wrapped by <code>requireTaskWriteAccess = hasAccess('rw','task')</code>. Any field written through that route is edit-gated for free — a view-only user's size change is rejected with <code>403</code> by the same mechanism as every other field.</p>
+    </div>
+
+    <h3>Frontend state model</h3>
+    <div class="grid g3">
+      <div class="card"><span class="k">Zustand</span><h4>Global UI + cache</h4><p><code>store/useStore.ts</code> — selected task, panel state, optimistic cache.</p></div>
+      <div class="card"><span class="k">SWR</span><h4>Server data</h4><p>Fetch + revalidate. Mutations re-sync the two views through one source.</p></div>
+      <div class="card"><span class="k">Service layer</span><h4>No ad-hoc fetch</h4><p><code>utils/tasksService.ts</code> — <code>updateTask(uid, Partial&lt;Task&gt;)</code> → PATCH.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2 : FEATURE HLD ============ -->
+  <section id="feature">
+    <div class="sec-head">
+      <div class="sec-num">02</div>
+      <div>
+        <h2>HLD&nbsp;B — the task-size feature</h2>
+        <p>One nullable field, mirrored on the proven <code>priority</code> / <code>estimated_minutes</code> path.</p>
+      </div>
+    </div>
+
+    <h3>The value model</h3>
+    <p><code>size</code> is one optional string column. <b>Unset</b> is the default and is always a visible, selectable option — not a hidden null the user can't reach.</p>
+    <div class="ramp">
+      <span class="pill unset" style="background:var(--sz-unset)"><span class="pv">Unset</span><span class="pl">null · default</span></span>
+      <span class="pill" style="background:var(--sz-s)"><span class="pv">S</span><span class="pl">small</span></span>
+      <span class="pill" style="background:var(--sz-m)"><span class="pv">M</span><span class="pl">medium</span></span>
+      <span class="pill" style="background:var(--sz-l)"><span class="pv">L</span><span class="pl">large</span></span>
+      <span class="pill" style="background:var(--sz-xl)"><span class="pv">XL</span><span class="pl">x-large</span></span>
+    </div>
+
+    <h3>End-to-end data flow — and exactly what each layer costs</h3>
+    <div class="flow">
+      <div class="flow-row">
+        <div class="node hl"><span class="nt">Migration</span><span class="ns">add size col — NEW</span></div>
+        <div class="arrow">→</div>
+        <div class="node hl"><span class="nt">task.js model</span><span class="ns">column + validate</span></div>
+        <div class="arrow">→</div>
+        <div class="node hl"><span class="nt">builders</span><span class="ns">create + update</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">repository</span><span class="ns">no change</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">serializer</span><span class="ns">rides the spread</span></div>
+      </div>
+      <div class="flow-row" style="margin-top:14px">
+        <div class="node"><span class="nt">Task.ts entity</span><span class="ns">+ size type</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><span class="nt">tasksService</span><span class="ns">updateTask — free</span></div>
+        <div class="arrow">→</div>
+        <div class="node hl"><span class="nt">SizeDropdown</span><span class="ns">shared control — NEW</span></div>
+        <div class="arrow">→</div>
+        <div class="node hl"><span class="nt">Task list row</span><span class="ns">mount control</span></div>
+        <div class="arrow">→</div>
+        <div class="node hl"><span class="nt">Task details</span><span class="ns">mount control</span></div>
+      </div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--accent-wash);border-color:var(--accent)"></span> code we write</span>
+        <span><span class="sw" style="background:var(--surface)"></span> carries size for free</span>
+      </div>
+    </div>
+
+    <div class="note">
+      <p><b>Why so little backend surface:</b> the repository takes arbitrary attribute objects and the serializer spreads <code>task.toJSON()</code>, so once <code>size</code> is a column + whitelisted in the builders, it flows through POST, PATCH, and every response automatically. We mirror the <code>estimated_minutes</code> field, which took exactly this path.</p>
+    </div>
+
+    <h3>Change-set map</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>File</th><th>Change</th><th>Mirrors</th></tr></thead>
+        <tbody>
+          <tr><td>Schema</td><td class="mono">migrations/&lt;ts&gt;-add-size-to-tasks.js</td><td><span class="yes">new</span> — safeAddColumns</td><td class="mono">add-estimated-minutes</td></tr>
+          <tr><td>Model</td><td class="mono">models/task.js</td><td><span class="yes">edit</span> — column + <code>isIn</code> validate</td><td class="mono">priority</td></tr>
+          <tr><td>Parse</td><td class="mono">modules/tasks/core/parsers.js</td><td><span class="yes">edit</span> — <code>parseSize</code> (unset→null)</td><td class="mono">parsePriority</td></tr>
+          <tr><td>Write</td><td class="mono">modules/tasks/core/builders.js</td><td><span class="yes">edit</span> — create + update</td><td class="mono">estimated_minutes</td></tr>
+          <tr><td>Audit</td><td class="mono">modules/tasks/utils/logging.js</td><td><span class="yes">edit</span> — track size changes</td><td class="mono">priority</td></tr>
+          <tr><td>Route</td><td class="mono">modules/tasks/routes.js</td><td class="no">none — authz already correct</td><td>—</td></tr>
+          <tr><td>Repo / serializer</td><td class="mono">repository.js · serializers.js</td><td class="no">none — field-agnostic</td><td>—</td></tr>
+          <tr><td>Entity</td><td class="mono">frontend/entities/Task.ts</td><td><span class="yes">edit</span> — <code>size</code> + <code>can_edit</code></td><td class="mono">priority</td></tr>
+          <tr><td>Control</td><td class="mono">components/Shared/SizeDropdown.tsx</td><td><span class="yes">new</span></td><td class="mono">PriorityDropdown</td></tr>
+          <tr><td>List view</td><td class="mono">components/Task/TaskRow/…</td><td><span class="yes">edit</span> — mount dropdown</td><td class="mono">status control</td></tr>
+          <tr><td>Details view</td><td class="mono">components/Task/TaskModal / Details</td><td><span class="yes">edit</span> — mount dropdown</td><td class="mono">PriorityDropdown</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>API contract</h3>
+    <pre><span class="c"># change size — same endpoint as every task edit</span>
+PATCH /api/task/:uid
+<span class="k">Content-Type</span>: application/json      <span class="c"># requires rw (session/token)</span>
+{ <span class="k">"size"</span>: <span class="s">"L"</span> }                     <span class="c"># "S"|"M"|"L"|"XL" | null (unset)</span>
+
+<span class="c"># 200 → full serialized task, size included</span>
+<span class="c"># 403 → caller has ro on the task (view-only)</span>
+<span class="c"># 422 → size not in allowed set (model validate)</span></pre>
+
+    <h3>Permission UX — "see but don't edit"</h3>
+    <div class="note warn">
+      <p><b>Gap we close deliberately:</b> today the server 403 is the <i>only</i> guard — view-only users still see live-looking controls that silently fail. AC#5 wants them to <b>see the value, read-only</b>. There is no per-task <code>can_edit</code> flag on the client yet, so we add one: resolve access once in the route, thread <code>can_edit</code> onto the task payload, and render the dropdown <code>disabled</code> (value visible) when it's false. We avoid recomputing access per-row inside the list serializer — that would be N queries.</p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3 : APPROACH ============ -->
+  <section id="approach">
+    <div class="sec-head">
+      <div class="sec-num">03</div>
+      <div>
+        <h2>What we build first — and the approach</h2>
+        <p>Backend-down, test-first, one vertical field at a time.</p>
+      </div>
+    </div>
+
+    <h3>Key decisions</h3>
+    <div class="grid g2">
+      <div class="card">
+        <span class="k">Storage shape</span>
+        <h4>STRING "S/M/L/XL", nullable</h4>
+        <p>Over priority's INTEGER-with-converter indirection. Size is already a label — storing it directly is self-documenting, needs no name↔value helpers, and <code>null</code> maps cleanly to "unset". Validation via model <code>isIn</code>.</p>
+      </div>
+      <div class="card">
+        <span class="k">Enforcement</span>
+        <h4>Reuse the rw gate + add can_edit</h4>
+        <p>Mutation security is already solved by <code>requireTaskWriteAccess</code>. We only add a <i>display</i> flag so view-only users get a proper read-only control instead of a failing one.</p>
+      </div>
+      <div class="card">
+        <span class="k">Independence</span>
+        <h4>Orthogonal to priority</h4>
+        <p>Separate column, separate control, separate audit entry. Nothing in the size path reads or writes priority — satisfies "optional and independent of priority".</p>
+      </div>
+      <div class="card">
+        <span class="k">Sync</span>
+        <h4>One service + SWR revalidate</h4>
+        <p>Both views call the same <code>updateTask</code>; the mutation updates the shared cache, so list ⇄ details stay in sync with no bespoke wiring.</p>
+      </div>
+    </div>
+
+    <h3>Build sequence</h3>
+    <div class="steps">
+      <div class="step">
+        <div>
+          <h4>Backend field, test-first</h4>
+          <p>Write the model/builder test, then add the column + migration + parser + builder wiring + audit. Red → green. Backend is the foundation every view depends on.</p>
+          <div class="files">
+            <span class="tag new">migration</span><span class="tag">task.js</span><span class="tag">parsers.js</span><span class="tag">builders.js</span><span class="tag">logging.js</span>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h4>Permission flag on the payload</h4>
+          <p>Thread resolved <code>can_edit</code> from the route onto the task response; verify <code>ro</code> users get <code>can_edit:false</code> and a 403 on write.</p>
+          <div class="files"><span class="tag">routes.js</span><span class="tag">serializers.js</span></div>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h4>Shared SizeDropdown control</h4>
+          <p>Clone PriorityDropdown. Options: Unset (always first, default) · S · M · L · XL. <code>disabled</code> when <code>!can_edit</code>. Fires <code>updateTask(uid,{size})</code> on change — saves immediately.</p>
+          <div class="files"><span class="tag new">SizeDropdown.tsx</span><span class="tag">Task.ts</span><span class="tag">tasksService.ts</span></div>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h4>Mount in both views</h4>
+          <p>Add the control to the task-list row and the task-details panel. Confirm a change in one view reflects in the other via the shared cache.</p>
+          <div class="files"><span class="tag">TaskRow</span><span class="tag">TaskModal</span><span class="tag">TaskDetails</span></div>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h4>Verify against acceptance criteria</h4>
+          <p>Backend Jest + frontend RTL + a Playwright E2E: set size in the list, open details, assert it matches; log in as a view-only share and assert read-only.</p>
+          <div class="files"><span class="tag">jest</span><span class="tag">RTL</span><span class="tag">playwright</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Acceptance criteria → design</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Acceptance criterion</th><th>Where it's satisfied</th></tr></thead>
+        <tbody>
+          <tr><td>S/M/L/XL or unset; unset default &amp; always visible</td><td>Nullable STRING col; "Unset" is the first, default dropdown option</td></tr>
+          <tr><td>Editable via dropdown on list &amp; details</td><td>Shared <code>SizeDropdown</code> mounted in both views</td></tr>
+          <tr><td>Saves immediately, stays in sync across views</td><td><code>updateTask</code> PATCH + SWR cache revalidation</td></tr>
+          <tr><td>Optional &amp; independent of priority</td><td>Separate column / control / audit; never touches priority</td></tr>
+          <tr><td>Only edit-permission users change size; others see it</td><td><code>requireTaskWriteAccess</code> (403) + <code>can_edit</code> read-only control</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Where this plugs into the agentic workflow</h3>
+    <p>This HLD is the handoff artifact for the custom agents built in the fork's <code>.claude/</code> setup — a <b>backend-architect</b> owns steps 1–2, a <b>frontend-architect</b> owns steps 3–4, a <b>quality-engineer</b> owns step 5, with hooks running lint/typecheck/affected-tests on each edit and rules enforcing the module pattern and the <code>rw</code> authorization boundary. Next step after sign-off: scaffold that <code>.claude/</code> framework, then let the agents execute this plan.</p>
+  </section>
+
+  <footer>
+    tududi · Task Size HLD · prepared on feat/task-size · design draft, superseded by implementation
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('themeToggle');
+    var icon = document.getElementById('themeIcon');
+    var label = document.getElementById('themeLabel');
+    function current() {
+      var set = root.getAttribute('data-theme');
+      if (set) return set;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    function paint() {
+      var mode = current();
+      icon.textContent = mode === 'dark' ? '☾' : '☀';
+      label.textContent = mode === 'dark' ? 'Dark' : 'Light';
+    }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('hld-theme', next); } catch (e) {}
+      paint();
+    });
+    try {
+      var saved = localStorage.getItem('hld-theme');
+      if (saved) root.setAttribute('data-theme', saved);
+    } catch (e) {}
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
+    paint();
+  })();
+</script>
+</body>
+</html>
